@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f9">
+  <title>Неделя — планировщик дел</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Неделя — к сегодняшнему дню">Неделя</a>
+      <button class="primary" id="addTask"><span aria-hidden="true">＋</span> Новое дело</button>
+    </header>
+    <main>
+      <div class="week-toolbar">
+        <h1 id="weekTitle" aria-live="polite"></h1>
+        <nav class="week-nav" aria-label="Переключение недель">
+          <button class="icon-button secondary" id="prevWeek" aria-label="Предыдущая неделя">←</button>
+          <button class="secondary" id="todayButton">Сегодня</button>
+          <button class="icon-button secondary" id="nextWeek" aria-label="Следующая неделя">→</button>
+        </nav>
+      </div>
+      <div class="filters" role="group" aria-label="Фильтр по категориям">
+        <button class="filter" data-filter="all" aria-pressed="true">Все дела</button>
+        <button class="filter" data-filter="personal" aria-pressed="false"><span class="dot personal" aria-hidden="true"></span>Личное</button>
+        <button class="filter" data-filter="construction" aria-pressed="false"><span class="dot construction" aria-hidden="true"></span>Строительство</button>
+        <button class="filter" data-filter="work" aria-pressed="false"><span class="dot work" aria-hidden="true"></span>Работа</button>
+      </div>
+      <div id="storageWarning" class="notice" hidden>
+        <p>Данные изменились в другой вкладке.</p>
+        <button class="secondary" id="reloadStorage" type="button">Загрузить актуальные данные</button>
+      </div>
+      <div id="week" class="week-grid"></div>
+      <p class="storage-note">Данные хранятся в этом браузере. При очистке данных браузера они могут пропасть. Редактируйте дела в одной вкладке.</p>
+    </main>
+  </div>
+  <dialog id="taskDialog" aria-labelledby="dialogTitle"><form id="taskForm">
+    <div class="dialog-head">
+      <h2 id="dialogTitle">Новое дело</h2>
+      <button type="button" class="icon-button secondary" id="closeDialog" aria-label="Закрыть">×</button>
+    </div>
+    <div id="formStorageWarning" class="notice" hidden>
+      <p>Данные изменились в другой вкладке. Ваш ввод сохранён в форме.</p>
+      <button class="secondary" id="reloadFormStorage" type="button">Отменить ввод и загрузить актуальные данные</button>
+    </div>
+    <p id="formStatus" class="notice" role="status" hidden></p>
+    <label>Название <input id="taskName" required placeholder="Что нужно сделать?" autocomplete="off"></label>
+    <div class="form-row"><label>Категория <select id="taskCategory"><option value="personal">Личное</option><option value="construction">Строительство</option><option value="work">Работа</option></select></label><label id="dateLabel">Дата <input id="taskDate" type="date" required></label></div>
+    <div class="form-row">
+      <label>Время <input id="taskTime" type="time" required></label>
+      <label id="repeatLabel">Повторение <select id="taskRepeat">
+        <option value="none">Не повторять</option>
+        <option value="daily">Ежедневно</option>
+        <option value="weekly">Еженедельно</option>
+        <option value="monthly">Ежемесячно</option>
+      </select></label>
+    </div>
+    <label id="intervalLabel" hidden><span id="intervalTitle">Интервал</span>
+      <input id="repeatInterval" type="number" min="1" step="1" value="1" required disabled>
+    </label>
+    <fieldset id="weekdayGroup" class="repeat-weekdays" hidden disabled>
+      <legend>Дни недели</legend>
+      <div class="weekday-options">
+        <label><input type="checkbox" name="repeatDay" value="1" aria-label="Понедельник"> Пн</label>
+        <label><input type="checkbox" name="repeatDay" value="2" aria-label="Вторник"> Вт</label>
+        <label><input type="checkbox" name="repeatDay" value="3" aria-label="Среда"> Ср</label>
+        <label><input type="checkbox" name="repeatDay" value="4" aria-label="Четверг"> Чт</label>
+        <label><input type="checkbox" name="repeatDay" value="5" aria-label="Пятница"> Пт</label>
+        <label><input type="checkbox" name="repeatDay" value="6" aria-label="Суббота"> Сб</label>
+        <label><input type="checkbox" name="repeatDay" value="7" aria-label="Воскресенье"> Вс</label>
+      </div>
+    </fieldset>
+    <label>Заметка <span class="optional">необязательно</span><textarea id="taskNote" rows="3" placeholder="Детали, которые пригодятся"></textarea></label>
+    <p class="edit-hint" id="editHint" hidden></p>
+    <div class="dialog-actions">
+      <div id="taskDeleteActions" class="task-delete-actions" hidden>
+        <button class="delete-button" type="button" id="deleteTask">Удалить дело</button>
+        <button class="delete-button" type="button" id="deleteSeries" hidden>Удалить всю серию</button>
+      </div>
+      <button type="button" class="secondary" id="cancelDialog">Отмена</button>
+      <button type="submit" class="primary">Сохранить</button>
+    </div>
+  </form></dialog>
+  <dialog id="editScopeDialog" aria-labelledby="editScopeTitle"><form method="dialog">
+    <p id="editScopeTitle">Что изменить?</p>
+    <div class="dialog-actions">
+      <button class="secondary" value="cancel">Отмена</button>
+      <button class="secondary" value="series">Всю серию</button>
+      <button class="primary" value="occurrence">Только это дело</button>
+    </div>
+  </form></dialog>
+  <dialog id="confirmDelete" aria-labelledby="confirmDeleteMessage"><form method="dialog">
+    <p id="confirmDeleteMessage"></p>
+    <div class="dialog-actions"><button class="secondary" value="cancel">Отмена</button><button class="primary" id="confirmDeleteButton" value="delete">Удалить</button></div>
+  </form></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>

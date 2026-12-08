@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анкета — недельный планировщик</title>
+<style>
+:root{color-scheme:light;--ink:#283733;--muted:#697a73;--accent:#507c6d;--line:#dce7df}*{box-sizing:border-box}body{margin:0;background:#f3f6f2;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:780px;margin:auto;padding:55px 20px 85px}header{margin-bottom:30px}.eyebrow{color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}h1{font-size:clamp(30px,5vw,43px);line-height:1.13;letter-spacing:-.035em;margin:12px 0}header p{max-width:620px;color:var(--muted);margin:0}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;margin:14px 0;box-shadow:0 6px 24px #304d3c08}fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:18px;padding:0;margin-bottom:15px}.number{color:var(--accent);font-size:13px;margin-right:8px}.option{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #e6ede8;border-radius:10px;margin:7px 0;cursor:pointer}.option:has(input:checked){border-color:#8cafa0;background:#f2f8f4}input[type=radio]{accent-color:var(--accent);margin-top:5px}.tip{font-size:12px;font-weight:700;color:#477a62;background:#e6f3e9;border-radius:20px;padding:2px 8px;white-space:nowrap;margin-left:5px}label.comment{display:block;color:var(--muted);font-size:13px;font-weight:650;margin:15px 0 6px}textarea{width:100%;min-height:64px;resize:vertical;border:1px solid #dbe5dd;border-radius:9px;padding:10px 12px;font:inherit;color:var(--ink)}textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid #a9cdb6;outline-offset:2px}.actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:25px}button{border:0;border-radius:11px;background:#416f5e;color:white;font:inherit;font-weight:700;padding:14px 20px;cursor:pointer}button:hover{background:#355f50}#status{color:var(--muted);font-size:14px}#fallback{display:none;margin-top:14px}#fallback textarea{min-height:180px}.note{font-size:13px;color:var(--muted);margin-top:18px}@media(max-width:500px){main{padding-top:32px}.card{padding:18px}legend{font-size:17px}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">Перед началом работы</div><h1>Ваш недельный планировщик</h1><p>Несколько вопросов помогут сделать его удобным именно для вас. Выберите по одному варианту и при желании добавьте комментарий. Ответы сохраняются в этом браузере автоматически.</p></header>
+<form id="form">
+<div id="questions"></div>
+<div class="actions"><button type="submit">Я ответил на всё</button><span id="status" role="status" aria-live="polite"></span></div>
+<div id="fallback"><label class="comment" for="result">Не удалось скопировать автоматически. Выделите текст и скопируйте вручную:</label><textarea id="result" readonly></textarea></div>
+<p class="note">После копирования вставьте ответы в чат. Комментарии необязательны.</p>
+</form></main>
+<script>
+const questions = [
+ {q:'Как показывать неделю?', options:['С понедельника по воскресенье; сегодня выделено крупно','Сегодня и следующие шесть дней','Другое — поясню в комментарии'], recommended:0},
+ {q:'Как размещать остальные дни рядом с сегодняшним?', options:['Карточки остальных дней в сетке рядом; на телефоне — ниже','Все дни в одной горизонтальной ленте с прокруткой','Другое — поясню в комментарии'], recommended:0},
+ {q:'Что должно быть у каждого дела?', options:['Название, категория и отметка выполнения','Название, категория, отметка выполнения и время','Название, категория, отметка выполнения, время и заметка','Другое — поясню в комментарии'], recommended:2},
+ {q:'Как работать с датой дела?', options:['Добавлять дело на выбранный день и при необходимости переносить','Добавлять только на выбранный день, без переноса','Другое — поясню в комментарии'], recommended:0},
+ {q:'Как различать личные, строительные и рабочие дела?', options:['Цветные метки у дел и фильтр по категориям','Только цветные метки, без фильтра','Отдельные списки внутри каждого дня','Другое — поясню в комментарии'], recommended:0},
+ {q:'Что делать с завершёнными делами?', options:['Оставлять в своём дне с отметкой и зачёркнутым названием','Скрывать после выполнения с возможностью показать','Удалять сразу после выполнения','Другое — поясню в комментарии'], recommended:0},
+ {q:'Нужно ли открывать другие недели?', options:['Да, переходить на предыдущую и следующую неделю','Нет, достаточно только текущей недели','Другое — поясню в комментарии'], recommended:0}
+];
+const key='weekly-planner-questionnaire-v1';
+let saved={}; let storageAvailable=true;
+try { saved=JSON.parse(localStorage.getItem(key)||'{}')||{}; } catch(e) { storageAvailable=false; }
+const container=document.getElementById('questions');
+questions.forEach((item,i)=>{const card=document.createElement('section');card.className='card';const field=document.createElement('fieldset');const legend=document.createElement('legend');legend.innerHTML=`<span class="number">${String(i+1).padStart(2,'0')}</span>${item.q}`;field.append(legend);item.options.forEach((option,j)=>{const label=document.createElement('label');label.className='option';const radio=document.createElement('input');radio.type='radio';radio.name='q'+i;radio.value=String(j);radio.checked=saved['q'+i]===String(j);const span=document.createElement('span');span.textContent=option;if(j===item.recommended){const tip=document.createElement('span');tip.className='tip';tip.textContent='советую';span.append(' ',tip)}label.append(radio,span);field.append(label)});const label=document.createElement('label');label.className='comment';label.htmlFor='comment'+i;label.textContent='Комментарий';const area=document.createElement('textarea');area.id='comment'+i;area.placeholder='Если хотите уточнить или предложить свой вариант';area.value=saved['comment'+i]||'';card.append(field,label,area);container.append(card)});
+const status=document.getElementById('status');
+function save(){const data={};questions.forEach((_,i)=>{const checked=document.querySelector(`input[name="q${i}"]:checked`);data['q'+i]=checked?checked.value:null;data['comment'+i]=document.getElementById('comment'+i).value});try{localStorage.setItem(key,JSON.stringify(data));status.textContent='Ответы сохранены в браузере';}catch(e){status.textContent='Не удалось сохранить ответы в этом браузере.'}return data}
+if(!storageAvailable)status.textContent='Не удалось прочитать сохранённые ответы.';
+document.getElementById('form').addEventListener('input',save);
+document.getElementById('form').addEventListener('submit',async e=>{e.preventDefault();const data=save();const missing=questions.findIndex((_,i)=>data['q'+i]===null);if(missing!==-1){status.textContent=`Ответьте, пожалуйста, на вопрос ${missing+1}.`;document.querySelector(`input[name="q${missing}"]`).focus();return}const result='Ответы на анкету планировщика\n\n'+questions.map((item,i)=>`${i+1}. ${item.q}\nОтвет: ${item.options[Number(data['q'+i])]}${data['comment'+i].trim()?'\nКомментарий: '+data['comment'+i].trim():''}`).join('\n\n');const fallback=document.getElementById('fallback');try{if(!navigator.clipboard||!window.isSecureContext)throw new Error('clipboard unavailable');await navigator.clipboard.writeText(result);fallback.style.display='none';status.textContent='Ответы скопированы. Вставьте их в чат.'}catch(err){const output=document.getElementById('result');output.value=result;fallback.style.display='block';output.focus();output.select();try{if(document.execCommand('copy')){fallback.style.display='none';status.textContent='Ответы скопированы. Вставьте их в чат.'}else status.textContent='Скопируйте выделенный текст вручную.'}catch(e){status.textContent='Скопируйте выделенный текст вручную.'}}});
+</script></body></html>
